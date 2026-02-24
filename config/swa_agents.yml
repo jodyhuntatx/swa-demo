@@ -1,0 +1,19 @@
+---
+swa_agent_servers: 
+- addr: "swa-server:8081"
+
+# Node attestation configuration
+# Supported types: x509pop
+node_attestation_type: x509pop
+
+# X509 POP configuration (when node_attestation_type is x509pop)
+swa_agent_x509pop_cert: "/etc/swa-certs/x509pop.pem"
+swa_agent_x509pop_key: "/etc/swa-certs/x509pop.key"
+
+# The default node group name is "nodegroup". If there is a need to change
+# it, the genx509pop_agent_common_name value below must match the node 
+# group name set on line 395 in:
+#    swa-design-partners/terraform/modules/swa-management-service/main.tf
+# and also the value of the env var set in local.env:
+#    TF_VAR_subject_cn
+genx509pop_agent_common_name: "nodegroup1"

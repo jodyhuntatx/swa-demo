@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Secure Workload Access Management Service APIs",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

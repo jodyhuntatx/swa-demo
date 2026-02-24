@@ -1,0 +1,80 @@
+meta {
+  name: delete-node-group
+  type: graphql
+  seq: 3
+  tags: [
+    delete
+  ]
+}
+
+post {
+  url: https://{{HOST-NAME}}/graphql
+  body: graphql
+  auth: inherit
+}
+
+headers {
+  tppl-api-key: {{TPPL-API-KEY}}
+}
+
+body:graphql {
+  # this will not execute part of folder/collection runs to avoid accidental deletions.
+  # nodeGroupId is an env variable, it defaults to the last created node group.
+  mutation DeleteNodeGroup($input: UUID!) {
+    deleteNodeGroup(id: $input) {
+      success
+    }
+  }
+  
+}
+
+body:graphql:vars {
+  {
+    "input": "{{nodeGroupId}}"
+  }
+}
+
+vars:pre-request {
+  HOST-NAME: jhunt-demo.venafi.cloud
+}
+
+script:post-response {
+  // use the tests section
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  
+  test("data should not be null", function () {
+    // because we are selecting data for the response in the query
+    expect(res.body.data).to.not.equal(null);
+  });
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    // intentionally empty
+  } else {
+    bru.setEnvVar("nodeGroupId", "", { persist: true });
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  This will not execute part of folder/collection runs to avoid accidental deletions.
+  `nodeGroupId` is an env variable, it defaults to the last created trust domain.
+  
+  Make sure to set it, if the value is not set in the environment. Please note, after executing one request, the environment variable value will probably be cleared. Therefore, if the object was created via the (Collection) Runner, you can still retrieve the IDs via the (Collection) Runner tab, click on the HTTP status next to the request.
+  
+  
+}

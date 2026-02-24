@@ -1,0 +1,46 @@
+vars:pre-request {
+  nodeGroupId: 019c0622-1e79-7df6-abf6-0321ca22dec7
+}
+
+script:pre-request {
+  
+  // Pre-request script (folder-level or request-level)
+  const isRunner = (req.getExecutionMode() === 'runner');
+  const tags = req.getTags();
+  
+  if (isRunner && tags.includes('delete')) {
+    bru.runner.skipRequest('Skipped because request is tagged "delete" and running in Collection Runner');
+  }
+  
+}
+
+docs {
+  ## Getting started
+  
+  > Due to https://github.com/usebruno/bruno/issues/1216 all environment variables have been marked as secret
+  > To avoid our local values - even if not sensitive - from accidentally being added to version control.
+  
+  
+  
+  1. In the top right click "No Environments" -> Configure
+  2. Ensure 'Devstack' is selected in the Left tab
+  3. Set the value of HOST-NAME to api-devXXX.qa.venafi.io where XXX is your Devstack number
+  4. Set the value of TPPL-API-KEY with your Devstack's API key.
+  5. You will see other environment variables such as trustDomainId and serverGroupId also there, its fine, ignore it.
+  6. Click Save then Activate.
+  
+  
+  
+  ## Running the collection
+  
+  In the left side bar, right click on "Secure Workload Access Management Service APIs" -> Run -> Run Collection
+  
+  If there are any test failures (i.e "errors" array is in the response JSON or is not 200) then the collection run will be aborted.
+  
+  This will create a trust domain, server group and node group.
+  
+  ## Specifying specific values
+  
+  If you need a specfic value e.g service account id, go to create-server-group.bru > Vars tab -> Set a value for "serviceAccountId"
+  
+}

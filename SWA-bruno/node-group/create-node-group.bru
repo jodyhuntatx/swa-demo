@@ -1,0 +1,172 @@
+meta {
+  name: create-node-group
+  type: graphql
+  seq: 1
+}
+
+post {
+  url: https://{{HOST-NAME}}/graphql
+  body: graphql
+  auth: inherit
+}
+
+headers {
+  tppl-api-key: {{TPPL-API-KEY}}
+}
+
+body:graphql {
+  mutation CreateNodeGroup($input: CreateNodeGroupInput!) {
+    createNodeGroup(input: $input) {
+      nodeGroup {
+        id
+        name
+        description
+        serverGroup {
+          id
+          name
+          description
+          trustDomain {
+            id
+            name
+            description
+            issuerConfigurationId
+            status
+            serverConfiguration {
+              agentTTL
+              workloadX509TTL
+              workloadJWTTTL
+            }
+            createdAt
+            updatedAt
+          }
+          nodeAttestation {
+            __typename
+            ... on X509PopConfiguration {
+              id
+              name
+              caCertificates
+            }
+          }
+          serviceAccounts {
+            id
+          }
+          createdAt
+          updatedAt
+        }
+        workloadConfiguration {
+          workloadSpiffeIdTemplate
+          registrationPolicy {
+            __typename
+            ... on UnixRegistrationPolicy {
+              user {
+                eq
+              }
+              group {
+                eq
+              }
+              userId {
+                eq
+              }
+              groupId {
+                eq
+              }
+              path {
+                eq
+              }
+              sha256 {
+                eq
+              }
+            }
+          }
+        }
+        nodeAttestationRegistrationPolicy {
+          ... on X509PopRegistrationPolicy {
+              __typename
+              subjectCN {
+                  eq
+              }
+              sha1Fingerprint {
+                  eq
+              }
+              serialNumber {
+                  eq
+              }
+              sanUri {
+                  eq
+              }
+          }
+        }
+        createdAt
+        updatedAt
+      }
+    }
+  }
+  
+}
+
+body:graphql:vars {
+  {
+    "input": {
+      "name": "example-node-{{$randomUUID}}",
+      "serverGroupId": "{{serverGroupId}}",
+      "workloadConfiguration": {
+        "type": "UNIX",
+        "workloadSpiffeIdTemplate": "spiffe://{{ .trustdomain }}/{{ .nodegroup }}/workload/{{ .unix.user }}",
+        "unixRegistrationPolicy": {
+          "userId": {
+            "eq": 1000
+          }
+        }
+      },
+      "nodeAttestationRegistrationPolicy": {
+        "type": "X509_POP",
+        "x509PopRegistrationPolicy": {
+          "subjectCN": {
+            "eq": "{{subjectCN}}"
+          }
+        }
+      }
+    }
+  }
+}
+
+vars:pre-request {
+  serviceAccountId: 
+  subjectCN: myCN
+}
+
+script:post-response {
+  // use the tests section
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  
+  test("data should not be null", function () {
+    // because we are selecting data for the response in the query
+    expect(res.body.data).to.not.equal(null);
+  });
+  
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    // I should use bru.runner.stopExecution();
+    // but it doesn't work? Hence this workaround
+    bru.setNextRequest(null);
+  } else {
+    let nodeGroupId = res.getBody().data.createNodeGroup.nodeGroup.id;
+    bru.setEnvVar("nodeGroupId", nodeGroupId, { persist: true });  
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

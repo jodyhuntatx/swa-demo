@@ -1,0 +1,91 @@
+meta {
+  name: find-server-group
+  type: graphql
+  seq: 2
+}
+
+post {
+  url: https://{{HOST-NAME}}/graphql
+  body: graphql
+  auth: inherit
+}
+
+headers {
+  tppl-api-key: {{TPPL-API-KEY}}
+}
+
+body:graphql {
+  query findByServerGroupId($input: UUID!) {
+    serverGroup(id: $input) {
+      id
+      name
+      description
+      trustDomain {
+        id
+        name
+        description
+        issuerConfigurationId
+        status
+        serverConfiguration {
+          agentTTL
+          workloadX509TTL
+          workloadJWTTTL
+        }
+        createdAt
+        updatedAt
+      }
+      nodeAttestation {
+        ... on X509PopConfiguration {
+          __typename
+          id
+          name
+          caCertificates
+        }
+      }
+      serviceAccounts {
+        id
+      }
+      createdAt
+      updatedAt
+    }
+  }
+  
+}
+
+body:graphql:vars {
+  {
+    "input": "{{serverGroupId}}"
+  }
+}
+
+script:post-response {
+  // use the tests section
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  test("data should not be null", function () {
+    // because we are selecting data for the response in the query
+    expect(res.body.data).to.not.equal(null);
+  });
+  
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    // I should use bru.runner.stopExecution();
+    // but it doesn't work? Hence this workaround
+    bru.setNextRequest(null);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,137 @@
+meta {
+  name: create-server-group
+  type: graphql
+  seq: 1
+}
+
+post {
+  url: https://{{HOST-NAME}}/graphql
+  body: graphql
+  auth: inherit
+}
+
+headers {
+  tppl-api-key: {{TPPL-API-KEY}}
+}
+
+body:graphql {
+  mutation CreateServerGroup($input: CreateServerGroupInput!) {
+      createServerGroup(input: $input) {
+          serverGroup {
+              id
+              name
+              description
+              trustDomain {
+                  id
+                  name
+                  description
+                  issuerConfigurationId
+                  status
+                  serverConfiguration {
+                      agentTTL
+                      workloadX509TTL
+                      workloadJWTTTL
+                  }
+                  createdAt
+                  updatedAt
+              }
+              nodeAttestation {
+                  ... on X509PopConfiguration {
+                      __typename
+                      id
+                      name
+                      caCertificates
+                  }
+              }
+              serviceAccounts {
+                  id
+              }
+              createdAt
+              updatedAt
+          }
+      }
+  }
+}
+
+body:graphql:vars {
+  {
+    "input": {
+      "name": "example-server-1-{{$randomUUID}}",
+      "trustDomainId": "{{trustDomainId}}",
+      "nodeAttestation": [
+        {
+          "type": "X509_POP",
+          "x509PopConfiguration": {
+            "name": "example-configuration-1-{{$randomUUID}}",
+            "caCertificates": [
+              "-----BEGIN CERTIFICATE-----\nMIIDCzCCAfOgAwIBAgIUJUktwUxu9oNzCm+mvrBZwN0hyAYwDQYJKoZIhvcNAQEL\nBQAwFTETMBEGA1UEAwwKTWluaW1hbCBDQTAeFw0yNTExMjUxNTI3MjNaFw0yNjEx\nMjUxNTI3MjNaMBUxEzARBgNVBAMMCk1pbmltYWwgQ0EwggEiMA0GCSqGSIb3DQEB\nAQUAA4IBDwAwggEKAoIBAQD7ripbNU2ywOjbtN8h+cvJ8tzE7h8Zsx5o15thq3Zg\nEycFgjjXCX7g2ICKKJAJCshHfqQma7z84nSEBvXad6lRtTuSs8luG5kVioOSjhwQ\nrposL6K1TB3QdMIr9bW4IopROri4duFudgLQRABp0YtojP+8BLeB226fe9u1LBQy\nCx4eQb+ZfLVSuyhXap4ax9qJD55weqQlkuJ7LGNHxSwc+1dbmC43rR0AEzWcb+su\nRJuZeWUcesU3zaBmi01RfrSjzebhToaJHg+0uj75/3x1ZkOTqqtmOLGOEuDIEeTb\njFrjGljrObqqnmXgDS0UZKljIrUAY2hqQthOrEVQHDcFAgMBAAGjUzBRMB0GA1Ud\nDgQWBBSkO5J+R4p5M/1rjSlgkaujFjpATzAfBgNVHSMEGDAWgBSkO5J+R4p5M/1r\njSlgkaujFjpATzAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQDG\njBSRRyvjAqvR/kQotcIdH1yVZPkxZKQ3dEXlsYsDmg1i7Aa0nHyjqBkFe2JZUxsl\nokfiWbaOSfmUg4Rl5I1gKN3fKtv4paJLTOSqXmBP5AqqC6g5zthubM9GKSbxooU1\nBN5s7SmM24WyKuOWRwZDmmJOFmx6sxckRIlSuTq4re6I9XASzToZW4CazB4kyPBQ\nMIrKPWt2P09nTf/a7Cj5O+fTMdlYJYqVFM4skUscJDm9UmXsb20ye6filqSMnWR1\n+T+L9LYs1myiIx831HT1CdUxG6DzV0MFzcULocyfx3ti5GxHvTozAGKj7RkoJADr\nwl/6QFm2lY4m3FBjosSf\n-----END CERTIFICATE-----\n"
+            ]
+          }
+        }
+      ],
+      "serviceAccountIds": [
+        "{{serviceAccountId}}"
+      ]
+    }
+  }
+}
+
+vars:pre-request {
+  serviceAccountId: 
+}
+
+script:pre-request {
+  // serviceAccountId
+  let serviceAccountId = bru.getRequestVar('serviceAccountId');
+  
+  if (!serviceAccountId || serviceAccountId.trim() === '') {
+    // if request var is not set then default to a random one
+    serviceAccountId = bru.interpolate("{{$randomUUID}}");
+  }
+  
+  bru.setVar('serviceAccountId', serviceAccountId);
+  
+  // I wanted to use the fallback logic above to set the caCertificate at request level but it breaks something in JS land....
+}
+
+script:post-response {
+  // use the tests section
+  
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  test("data should not be null", function () {
+    // because we are selecting data for the response in the query
+    expect(res.body.data).to.not.equal(null);
+  });
+  
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    // I should use bru.runner.stopExecution();
+    // but it doesn't work? Hence this workaround
+    bru.setNextRequest(null);
+  } else {
+    let serverGroupId = res.getBody().data.createServerGroup.serverGroup.id;
+    bru.setEnvVar("serverGroupId", serverGroupId, { persist: true });  
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  The caCertificates is not configurable due to interpolation bugs in bruno.
+  
+  Make sure to update the caCertificates string in the variables tab - if you need to.
+}

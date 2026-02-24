@@ -1,0 +1,62 @@
+meta {
+  name: server-groups-configuration
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://{{HOST-NAME}}/v1/servergroups/configuration
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: 
+  password: 
+}
+
+vars:pre-request {
+  HOST-NAME: api.venafi.cloud
+  ACCESS-TOKEN: 
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    bru.runner.stopExecution()
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  # Pre-requisites
+  
+  1) Create a service account in VCP e.g via https://venafi.atlassian.net/wiki/spaces/~71202007a607ca0564406588c5c7e6b15abfee/pages/3581706296/How+to+create+a+JWT+with+type+Service+Account
+  
+  3) Copy the `access_token` returned from step 1. 
+  
+  4) In the top right choose Devstack -> Configure 
+  
+  5) Set the value of `ACCESS-TOKEN` to the value in your clipboard.
+  
+  6) Then ensure the createServerGroup mutation (see `create-server-group.bru`) has `serviceAccountId` set 
+  (in the vars tab) to the `client_id` that was returned from VCP (again during step 1).
+  
+  7) Run the collection.
+  
+  # How this works
+  
+  The Bearer token is an access token. The access token maps to the service account id. The service token id is used to retrieve the server group.
+}

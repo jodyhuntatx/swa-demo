@@ -1,0 +1,97 @@
+meta {
+  name: create-trust-domain
+  type: graphql
+  seq: 1
+}
+
+post {
+  url: https://{{HOST-NAME}}/graphql
+  body: graphql
+  auth: inherit
+}
+
+headers {
+  tppl-api-key: {{TPPL-API-KEY}}
+}
+
+body:graphql {
+  mutation CreateTrustDomain($input: CreateTrustDomainInput!) {
+      createTrustDomain(input: $input) {
+          trustDomain {
+              id
+              description
+              name
+              issuerConfigurationId
+              status
+              createdAt
+              updatedAt
+          }
+      }
+  }
+}
+
+body:graphql:vars {
+  {
+    "input": {
+      "description": null,
+      "issuerConfigurationId": "{{issuerConfigurationId}}",
+      "name": "example-{{$randomUUID}}.org",
+      "serverConfiguration": {
+        "agentTTL": 0,
+        "workloadJWTTTL": 0,
+        "workloadX509TTL": 0
+      }
+    }
+  }
+}
+
+vars:pre-request {
+  issuerConfigurationId: 
+}
+
+script:pre-request {
+  let issuerConfigurationId = bru.getRequestVar('issuerConfigurationId');
+  
+  if (!issuerConfigurationId || issuerConfigurationId.trim() === '') {
+    // if request var is not set then default to a random one
+    issuerConfigurationId = bru.interpolate("{{$randomUUID}}")
+  }
+  
+  bru.setVar('issuerConfigurationId', issuerConfigurationId);
+  
+}
+
+script:post-response {
+  // use the tests section
+}
+
+tests {
+  test("http status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("no errors in response", function () {
+    expect(res.body.errors).to.be.undefined;
+  });
+  
+  test("data should not be null", function () {
+    // because we are selecting data for the response in the query
+    expect(res.body.data).to.not.equal(null);
+  });
+  
+  
+  const testResults = await bru.getTestResults();
+  if (testResults.summary.failed > 0) {
+    // I should use bru.runner.stopExecution();
+    // but it doesn't work? Hence this workaround
+    bru.setNextRequest(null);
+  } else {
+    let trustDomainId = res.getBody().data.createTrustDomain.trustDomain.id;
+    bru.setEnvVar("trustDomainId", trustDomainId, { persist: true });
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

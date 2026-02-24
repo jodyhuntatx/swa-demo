@@ -1,0 +1,9 @@
+---
+#swa_trust_domain: "jodyswa.org" EXAMPLE only — Terraform writes the authoritative value to ansible/group_vars/terraform_generated.yml (swa_trust_domain).
+# If you run Ansible without running Terraform first, set this variable here or pass it with --extra-vars.
+
+#node_registration_policy: '{"conditionType":"string","field":"x509pop.subject.cn","operator":"eq","value":{"value":"nodegroup","valueType":"single"}}'
+
+# Firefly mode: server bootstraps from control-plane; no local CA bundle needed below
+# Location of the local CyberArk Secrets Manager SAAS Service Account key file
+swa_server_svc_acct_key_local_path: "../terraform/firefly-deployment/serviceaccount/swa-private-key.pem"
